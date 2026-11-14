@@ -1,11 +1,11 @@
-import React from 'react'
-
+import React from 'react';
+import Home from './pages/Home';
 const App = () => {
+
+
   return (
     <div>
-      <button className='bg-amber-400'>
-        Continue with Google
-      </button>
+       <Home/>
     </div>
   )
 }
