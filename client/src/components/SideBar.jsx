@@ -30,9 +30,7 @@ function SideBar() {
     (state) => state.conversation,
   );
   const { userData } = useSelector((state) => state.user);
-
-  console.log("AVATAR URL:", userData?.avatar);
-  console.log("IMAGE ERROR:", imageError);
+ 
   useEffect(() => {
     const getConv = async () => {
       const data = await getConversations();
