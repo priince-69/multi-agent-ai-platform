@@ -1,33 +1,61 @@
 import { Mic, Paperclip, Send } from "lucide-react";
-import React, { useState } from "react";
+import  { useState } from "react";
 import sendMessage from "../features/sendMessage";
 import { useDispatch, useSelector } from "react-redux";
-import {addMessage} from '../redux/messageSlice'
+import { addMessage } from "../redux/messageSlice";
+import { createConversation } from "../features/createConversation";
+import {
+  addConversation,
+  setConvTitle,
+  setSelectedConversation,
+} from "../redux/conversationSlice";
+import { updateConversation } from "../features/updateConversation";
 function ChatInput() {
   const [value, SetValue] = useState("");
 
-const { selectedConversation } = useSelector(
-    state => state.conversation
-);
- 
-const dispatch= useDispatch()
+  const { selectedConversation } = useSelector((state) => state.conversation);
 
-const handleSendMessage = async () => {
+  const dispatch = useDispatch();
+
+  const handleSendMessage = async () => {
+    let conversation = selectedConversation;
+
+    if (!conversation) {
+      const conv = await createConversation();
+
+      dispatch(setSelectedConversation(conv));
+      dispatch(addConversation(conv));
+      conversation = conv;
+    }
+
+    if (conversation.title === "New Chat") {
+      await updateConversation({
+        id: conversation?._id,
+        title: value.trim(),
+      });
+
+      dispatch(
+        setConvTitle({
+          conversationId: conversation?._id,
+          title: value.slice(0, 40),
+        }),
+      );
+    }
+
     const payload = {
-        prompt: value.trim(),
-        conversationId: selectedConversation?._id
+      prompt: value.trim(),
+      conversationId: conversation?._id,
     };
 
-    dispatch(addMessage({role:"user",content:value.trim()}))
+    dispatch(addMessage({ role: "user", content: value.trim() }));
 
-    SetValue("")
+    SetValue("");
 
     const data = await sendMessage(payload);
-    dispatch(addMessage({role:"assistant",content:data}))
+    dispatch(addMessage({ role: "assistant", content: data }));
 
     console.log(data);
-};
-
+  };
 
   return (
     <div className="w-full overflow-hidden px-3 md:px-5 py-4 border-t border-white/6 bg-[#0d0f14]">

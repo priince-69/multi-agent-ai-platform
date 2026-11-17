@@ -14,7 +14,10 @@ function ChatArea() {
 
   useEffect(() => {
     const getMessg = async () => {
+
+
       if (selectedConversation) {
+        if(selectedConversation.title=="New Chat" ) return;
         const data = await getMessages(selectedConversation?._id);
 
         dispatch(setMessages(data));
@@ -22,7 +25,7 @@ function ChatArea() {
     };
 
     getMessg();
-  }, [selectedConversation]);
+  }, [selectedConversation?._id]);
 
   return (
     <div className="flex-1 flex flex-col">
