@@ -29,11 +29,10 @@ const groq = new ChatGroq({
 
 const gemini = new ChatGoogleGenerativeAI({
     apiKey: process.env.GOOGLE_API_KEY,
-    model: "gemini-2.5-pro",
+    model: "gemini-3.6-flash",
     temperature: 0,
     maxRetries: 2,
-    // other params...
-})
+});
 
 const openrouter = new ChatOpenRouter({
   model: "deepseek/deepseek-chat",
