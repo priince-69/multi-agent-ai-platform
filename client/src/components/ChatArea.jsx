@@ -3,7 +3,7 @@ import Nav from "./Nav";
 import MessageList from "./MessageList";
 import ChatInput from "./ChatInput";
 import getMessages from "../features/getMessages";
-import { setMessages } from "../redux/messageSlice";
+import { setArtifacts, setMessages } from "../redux/messageSlice";
 
 import { useDispatch, useSelector } from "react-redux";
 
@@ -14,13 +14,14 @@ function ChatArea() {
 
   useEffect(() => {
     const getMessg = async () => {
-
-
       if (selectedConversation) {
-        if(selectedConversation.title=="New Chat" ) return;
+        if (selectedConversation.title == "New Chat") return;
         const data = await getMessages(selectedConversation?._id);
+        const latestArtifactMessage = [...data]
+          .reverse()
+          .find((msg) => msg.artifacts && msg.artifacts.length > 0);
 
-        dispatch(setMessages(data));
+        dispatch(setArtifacts(latestArtifactMessage.artifacts || []));
       }
     };
 

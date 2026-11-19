@@ -45,6 +45,15 @@ Rules:
 - Beautiful spacing
 - Single page unless user asks otherwise.
 
+IMAGES
+=====================
+
+Always use real Unsplash images.
+
+Never use placeholders.
+
+
+
 Return ONLY valid JSON.
 
 Schema:
@@ -91,7 +100,8 @@ ${state.prompt}
                 {
                     id: Date.now(),
                     type: "Project",
-                    files: data.files || []
+                    files: data.files || [],
+                    title:state.prompt
                 }
             ]
         };

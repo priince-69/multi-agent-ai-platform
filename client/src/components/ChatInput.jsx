@@ -13,7 +13,7 @@ import {
 import { useState } from "react";
 import sendMessage from "../features/sendMessage";
 import { useDispatch, useSelector } from "react-redux";
-import { addMessage } from "../redux/messageSlice";
+import { addMessage, setArtifacts } from "../redux/messageSlice";
 import { createConversation } from "../features/createConversation";
 import {
   addConversation,
@@ -45,7 +45,7 @@ function ChatInput() {
       await updateConversation({
         id: conversation?._id,
         title: value.trim(),
-      })
+      });
 
       dispatch(
         setConvTitle({
@@ -57,7 +57,8 @@ function ChatInput() {
 
     const payload = {
       prompt: value.trim(),
-      conversationId: conversation?._id,agent:selectedAgent.toLowerCase()
+      conversationId: conversation?._id,
+      agent: selectedAgent.toLowerCase(),
     };
 
     dispatch(addMessage({ role: "user", content: value.trim() }));
@@ -65,7 +66,14 @@ function ChatInput() {
     SetValue("");
 
     const data = await sendMessage(payload);
-    dispatch(addMessage({ role: "assistant", content: data?.answer, images:data?.images }));
+    dispatch(setArtifacts(data.artifacts || []))
+    dispatch(
+      addMessage({
+        role: "assistant",
+        content: data?.answer,
+        images: data?.images,
+      }),
+    );
 
     console.log(data);
   };
@@ -118,8 +126,7 @@ function ChatInput() {
 
             return (
               <div
-
-              onClick={()=>setSelectedAgent(agent.label)}
+                onClick={() => setSelectedAgent(agent.label)}
                 className={`
         shrink-0
         cursor-pointer
