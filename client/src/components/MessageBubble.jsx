@@ -2,7 +2,7 @@ import { Check, Copy, ExternalLink, X } from "lucide-react";
 import { useState } from "react";
 import Markdown from "react-markdown";
 import remarkGfm from "remark-gfm";
-import { Prism as SyntaxHighlighter } from 'react-syntax-highlighter';
+import { Prism as SyntaxHighlighter } from "react-syntax-highlighter";
 import { oneDark } from "react-syntax-highlighter/dist/esm/styles/prism";
 function MessageBubble({ role, content, images }) {
   const isUser = role === "user";
@@ -169,6 +169,20 @@ function MessageBubble({ role, content, images }) {
                     {value}
                   </SyntaxHighlighter>
                 </div>
+              );
+            },
+
+            img: ({ src }) => {
+              if (!src) return null;
+
+              return (
+                <img
+                  src={src}
+                  onClick={() => setLightBox(src)}
+                  loading="lazy"
+                  onError={(e) => e.currentTarget.remove()}
+                  className="w-40 h-28 rounded-xl object-cover border border-white/10 cursor-zoom-in hover:opacity-90 transition"
+                />
               );
             },
           }}
