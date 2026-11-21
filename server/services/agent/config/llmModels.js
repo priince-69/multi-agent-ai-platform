@@ -50,6 +50,8 @@ export const getModel = async (agent) => {
         case "search":
             return groq;
         case "coding":
+            return openrouter;
+        case "imageAnalyzer":
             return gemini;
 
         default:
