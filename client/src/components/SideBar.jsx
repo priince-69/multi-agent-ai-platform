@@ -285,11 +285,12 @@ function SideBar() {
           </div>
         </div>
 
+      </div>
+      
         <BillingDrawer
           open={showBilling}
           onClose={() => setShowBilling(false)}
         />
-      </div>
     </>
   );
 }
