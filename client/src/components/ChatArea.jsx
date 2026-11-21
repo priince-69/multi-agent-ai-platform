@@ -21,11 +21,11 @@ function ChatArea() {
           .reverse()
           .find((msg) => msg.artifacts && msg.artifacts.length > 0);
 
-        dispatch(setArtifacts(latestArtifactMessage.artifacts || []));
+        dispatch(setArtifacts(latestArtifactMessage?.artifacts || []))
       }
-    };
+    }
 
-    getMessg();
+    getMessg()
   }, [selectedConversation?._id]);
 
   return (
