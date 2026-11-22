@@ -1,9 +1,12 @@
+import { checkAgentLimit } from "../config/agentlimit.js"
 import { getModel } from "../config/llmModels.js"
 import { deductCredits } from "../utils/deductCredits.js"
 import { uploadToS3 } from "../utils/uploadToS3.js"
 
 export const pptAgent = async (params) => {
     try {
+        await checkAgentLimit(state.userId, "ppt")
+
         const llm = await getModel("ppt")
 
         const prompt = `You are a professional presentation designer.
@@ -43,7 +46,7 @@ ${state.prompt}`
 
         const res = await llm.invoke(prompt)
         const data = JSON.parse(res.content)
-        await deductCredits(state.userId,"ppt")
+        await deductCredits(state.userId, "ppt")
 
         const ppt = await generatePpt(data)
         const buffer = await ppt.write({
@@ -75,9 +78,10 @@ _Link expires in 10 minutes._
 
     } catch (error) {
         console.log(error)
-        return{
-            ...state, 
-            aiResponse:"Failed to generate PPT..."
+
+        return {
+            ...state,
+            aiResponse: error?.data?.message || "failed to generate ppt"
         }
     }
 }
