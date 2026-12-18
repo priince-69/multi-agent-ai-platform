@@ -1,87 +1,105 @@
-import { checkAgentLimit } from "../config/agentlimit.js"
-import { getModel } from "../config/llmModels.js"
-import { deductCredits } from "../utils/deductCredits.js"
-import { uploadToS3 } from "../utils/uploadToS3.js"
 
-export const pptAgent = async (params) => {
-    try {
-        await checkAgentLimit(state.userId, "ppt")
+import { checkAgentLimit } from "../config/agentlimit.js";
+import { getModel } from "../config/llmModels.js";
+import { deductCredits } from "../utils/deductCredits.js";
+import { uploadToS3 } from "../utils/uploadToS3.js";
+import {generatePpt} from "../utils/generatePpt.js";
+import { getFromS3 } from "../utils/getFromS3.js";
 
-        const llm = await getModel("ppt")
+export const pptAgent = async (state) => {
+  try {
+    console.log("[PPT Agent] Started");
 
-        const prompt = `You are a professional presentation designer.
+    await checkAgentLimit(state.userId, "ppt");
+
+    const llm = await getModel("ppt");
+
+    const prompt = `You are a professional presentation designer.
 
 Return ONLY valid JSON.
 
 Format:
-
 {
   "title": "",
   "subtitle": "",
   "slides": [
     {
       "title": "",
-      "points": [
-        "",
-        "",
-        "",
-        ""
-      ]
+      "points": ["", "", "", ""]
     }
   ]
 }
 
 Rules:
-
 - Generate exactly 6 content slides.
 - Each slide should have 4-6 concise bullet points.
 - No markdown.
 - No explanation.
-- No code block.
 - Return ONLY JSON.
 
 Topic:
+${state.prompt}`;
 
-${state.prompt}`
+    console.log("[PPT Agent] Calling language model");
 
-        const res = await llm.invoke(prompt)
-        const data = JSON.parse(res.content)
-        await deductCredits(state.userId, "ppt")
+    const res = await llm.invoke(prompt);
 
-        const ppt = await generatePpt(data)
-        const buffer = await ppt.write({
-            outputType: "nodebuffer"
-        })
+    const content = res.content
+      .replace(/```json/gi, "")
+      .replace(/```/g, "")
+      .trim();
 
-        const filename = `ppt-${Date.now()}.pptx`
+    const data = JSON.parse(content);
 
-        await uploadToS3(
-            filename,
-            buffer,
-            "application/vnd.openxmlformats-officedocument.presentationml.presentation"
-        )
+    if (!data.title || !Array.isArray(data.slides) || !data.slides.length) {
+      throw new Error("Invalid presentation data received from AI");
+    }
 
-        const downloadUrl = await getFromS3(filename, 24 * 60 * 60)
+    console.log("[PPT Agent] Generating presentation");
 
-        return {
-            ...state,
-            aiResponse: `
-# ✅ Presentation Generated
+    const ppt = await generatePpt(data);
+
+    const buffer = await ppt.write({
+      outputType: "nodebuffer",
+    });
+
+    if (!buffer || !buffer.length) {
+      throw new Error("Generated PPT file is empty");
+    }
+
+    const filename = `ppt-${Date.now()}.pptx`;
+
+    console.log("[PPT Agent] Uploading presentation to S3");
+
+    await uploadToS3(
+      filename,
+      buffer,
+      "application/vnd.openxmlformats-officedocument.presentationml.presentation"
+    );
+
+    const downloadUrl = await getFromS3(filename, 24 * 60 * 60);
+
+    await deductCredits(state.userId, "ppt");
+
+    console.log("[PPT Agent] Presentation generated successfully");
+
+    return {
+      ...state,
+      aiResponse: `# Presentation Generated
 
 **${data.title}**
 
-📥 [Download PPT](${downloadUrl})
+[Download PPT](${downloadUrl})
 
-_Link expires in 10 minutes._
-`
-        }
+Link expires in 24 hours.`,
+    };
 
-    } catch (error) {
-        console.log(error)
+  } catch (error) {
+    console.error("[PPT Agent Error]", error);
 
-        return {
-            ...state,
-            aiResponse: error?.data?.message || "failed to generate ppt"
-        }
-    }
-}
+    return {
+      ...state,
+      aiResponse: error?.message || "Failed to generate PPT",
+    };
+  }
+};
