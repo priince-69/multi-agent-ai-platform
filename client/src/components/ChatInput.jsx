@@ -35,59 +35,132 @@ function ChatInput() {
 
   const dispatch = useDispatch();
 
+  // const handleSendMessage = async () => {
+  //   dispatch(setIsLoading(true));
+
+  //   let conversation = selectedConversation;
+
+  //   if (!conversation) {
+  //     const conv = await createConversation();
+
+  //     dispatch(setSelectedConversation(conv));
+  //     dispatch(addConversation(conv));
+  //     conversation = conv;
+  //   }
+
+  //   if (conversation.title === "New Chat") {
+  //     await updateConversation({
+  //       id: conversation?._id,
+  //       title: value.trim(),
+  //     });
+
+  //     dispatch(
+  //       setConvTitle({
+  //         conversationId: conversation?._id,
+  //         title: value.slice(0, 40),
+  //       }),
+  //     );
+  //   }
+
+  //   const formData = new FormData();
+
+  //   formData.append("prompt", value.trim());
+  //   formData.append("conversationId", conversation?._id);
+  //   formData.append("agent", selectedAgent.toLowerCase());
+  //   if (selectedFile) {
+  //     formData.append("file", selectedFile);
+  //   }
+
+  //   dispatch(addMessage({ role: "user", content: value.trim() }));
+
+  //   SetValue("");
+
+  //   const data = await sendMessage(formData);
+  //   dispatch(setIsLoading(false));
+  //   setSelectedFile(null);
+  //   dispatch(setArtifacts(data.artifacts || []));
+  //   dispatch(
+  //     addMessage({
+  //       role: "assistant",
+  //       content: data?.answer,
+  //       images: data?.images,
+  //     }),
+  //   );
+
+  //   console.log(data);
+  // };
+
   const handleSendMessage = async () => {
+    if (!value.trim() || isLoading) return;
+
     dispatch(setIsLoading(true));
 
-    let conversation = selectedConversation;
+    try {
+      let conversation = selectedConversation;
 
-    if (!conversation) {
-      const conv = await createConversation();
+      if (!conversation) {
+        const conv = await createConversation();
 
-      dispatch(setSelectedConversation(conv));
-      dispatch(addConversation(conv));
-      conversation = conv;
-    }
+        if (!conv?._id) {
+          throw new Error("Failed to create conversation");
+        }
 
-    if (conversation.title === "New Chat") {
-      await updateConversation({
-        id: conversation?._id,
-        title: value.trim(),
-      });
+        dispatch(setSelectedConversation(conv));
+        dispatch(addConversation(conv));
+        conversation = conv;
+      }
+
+      if (conversation.title === "New Chat") {
+        await updateConversation({
+          id: conversation._id,
+          title: value.trim(),
+        });
+
+        dispatch(
+          setConvTitle({
+            conversationId: conversation._id,
+            title: value.slice(0, 40),
+          }),
+        );
+      }
+
+      const formData = new FormData();
+
+      formData.append("prompt", value.trim());
+      formData.append("conversationId", conversation._id);
+      formData.append("agent", selectedAgent.toLowerCase());
+
+      if (selectedFile) {
+        formData.append("file", selectedFile);
+      }
 
       dispatch(
-        setConvTitle({
-          conversationId: conversation?._id,
-          title: value.slice(0, 40),
+        addMessage({
+          role: "user",
+          content: value.trim(),
         }),
       );
+
+      SetValue("");
+
+      const data = await sendMessage(formData);
+
+      dispatch(setArtifacts(data?.artifacts || []));
+
+      dispatch(
+        addMessage({
+          role: "assistant",
+          content: data?.answer || "Something went wrong.",
+          images: data?.images,
+        }),
+      );
+
+      setSelectedFile(null);
+    } catch (error) {
+      console.error("Message sending error:", error);
+    } finally {
+      dispatch(setIsLoading(false));
     }
-
-    const formData = new FormData();
-
-    formData.append("prompt", value.trim());
-    formData.append("conversationId", conversation?._id);
-    formData.append("agent", selectedAgent.toLowerCase());
-    if (selectedFile) {
-      formData.append("file", selectedFile);
-    }
-
-    dispatch(addMessage({ role: "user", content: value.trim() }));
-
-    SetValue("");
-
-    const data = await sendMessage(formData);
-    dispatch(setIsLoading(false))
-    setSelectedFile(null);
-    dispatch(setArtifacts(data.artifacts || []));
-    dispatch(
-      addMessage({
-        role: "assistant",
-        content: data?.answer,
-        images: data?.images,
-      }),
-    );
-
-    console.log(data);
   };
 
   const agents = [
@@ -209,8 +282,17 @@ function ChatInput() {
           placeholder="Ask Anything..."
           onChange={(e) => SetValue(e.target.value)}
           value={value}
+          onKeyDown={(e) => {
+            if (e.key === "Enter" && !e.shiftKey) {
+              e.preventDefault();
+
+              if (value.trim() && !isLoading) {
+                handleSendMessage();
+              }
+            }
+          }}
           className="w-full bg-transparent outline-none resize-none text-[14px] text-slate-200 placeholder:text-slate-600 leading-relaxed scrollbar-none [&::-webkit-scrollbar]:hidden"
-          disabled:opacity-50
+          disabled={isLoading}
           rows={3}
         />
 
