@@ -1,6 +1,6 @@
 
 import { QdrantVectorStore } from "@langchain/qdrant";
-import { embeddings } from "./embeddings.js";
+import { embeddings } from "./embedding.js";
 import dotenv from "dotenv";
 
 dotenv.config();
